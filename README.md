@@ -16,10 +16,11 @@ load requires an internet connection.
 - **E** interact, **F** flashlight, **Tab** inventory, **Esc** pause
 - **1 / 2 / 3** use chips, water, or lockpicks
 
-Explore and solve each room's clue to unlock the next. Search unlocked rooms for
-records, use desks to hide, and keep the flashlight off when Santo is nearby.
-The lockpick option is a three-pin timing challenge. Captures cost a life and
-send the player to the medical-bay code puzzle.
+Solve each room's main clue to unlock the next. Each of the nine rooms also
+contains two optional puzzles. Search unlocked rooms for records, use desks to
+hide, and keep the flashlight off when Santo is nearby. The lockpick option is
+a three-pin timing challenge. Captures cost a life and send the player to the
+medical-bay code puzzle.
 
 The project is static: `index.html`, `style.css`, and `game.js` contain the full
 game and require no build step.

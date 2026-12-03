@@ -26,6 +26,7 @@ flashlight.castShadow = true;
 flashlight.shadow.mapSize.set(512, 512);
 scene.add(flashlight);
 scene.add(flashlight.target);
+const visionRaycaster = new THREE.Raycaster();
 
 const material = (color, roughness = 0.9, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 const mats = {
@@ -51,22 +52,49 @@ const makePlane = (parent, x, y, z, w, h, mat, rotationX = 0) => {
 };
 
 const rooms = [
-  { name: 'RECEPTION · THE EMPTY HALL', x: -8.2, z: 7, type: 'number', clue: 'A faded visitor slip reads: “The first bell rang at 7. The second came 2 hours later. What time was it?”', answer: '9', accepted: ['09', '9:00'], reward: 'Visitor badge', doc: 'Attendance ledger' },
-  { name: 'ROOM 104 · BLACKBOARD MYSTERY', x: 8.2, z: 7, type: 'sequence', clue: 'On the board: “A, C, F, J, ?” The chalk marks grow by one step each time.', answer: 'O', accepted: ['15'], reward: 'Brass key', doc: 'A student’s note' },
-  { name: 'ROOM 108 · THE MISSING STUDENT', x: -8.2, z: -2, type: 'logic', clue: 'Three names remain on the attendance sheet: Ana, Leo and Mia. The locker is stamped M.A. The missing student’s initials are the only clue that matters.', answer: 'MIA', accepted: ['MIA'], reward: 'Locker token', doc: 'Missing student file' },
-  { name: 'CHEMISTRY LAB · THE NIGHT LESSON', x: 8.2, z: -2, type: 'symbols', clue: 'A harmless classroom chart gives the order: Moon = 2, Leaf = 4, Eye = 1. The dial shows Leaf, Moon, Eye.', answer: '421', accepted: ['4-2-1'], reward: 'Glass sigil', doc: 'Santo’s lab record' },
-  { name: 'COMPUTER LAB · DEAD NETWORK', x: -8.2, z: -11, type: 'password', clue: 'A sticky note says “School began in 1986. Use the last two digits, then the first two.”', answer: '8619', accepted: ['86-19'], reward: 'Access card', doc: 'Archived email' },
-  { name: 'LIBRARY · THE QUIET SHELF', x: 8.2, z: -11, type: 'books', clue: 'The checkout card lists the books in this order: Ash, Bell, Candle. Enter their shelf marks: 3, 1, 4.', answer: '314', accepted: ['3-1-4'], reward: 'Basement key', doc: 'Book with a hollow spine' },
-  { name: 'STAFF ROOM · THE OLD PHOTOGRAPH', x: -8.2, z: -20, type: 'timetable', clue: 'Santo’s timetable is crossed out except for Monday (2), Wednesday (4), Friday (6). What number follows the same pattern?', answer: '8', accepted: ['08'], reward: 'Warded key', doc: 'Santo’s first photograph' },
-  { name: 'PRINCIPAL’S OFFICE · RESTRICTED FILES', x: 8.2, z: -20, type: 'cipher', clue: 'A note beside the safe: “Every letter moves back one place.” Decode the initials: T B O U P.', answer: 'SANTO', accepted: ['SANTO'], reward: 'Medbay access card', doc: 'The sealed incident report' },
-  { name: 'SECRET CLASSROOM · BELOW THE SCHOOL', x: -8.2, z: -29, type: 'final', clue: 'The nine marks around the seal are the answers you found: 9 · O · M · 421. Speak the name that binds them.', answer: 'SANTO', accepted: ['SANTO'], reward: 'The last bell', doc: 'The origin of the curse' }
+  { name: 'RECEPTION · THE EMPTY HALL', x: -8.2, z: 7, type: 'number', clue: 'A faded visitor slip reads: “The first bell rang at 7. The second came 2 hours later. What time was it?”', answer: '9', accepted: ['09', '9:00'], reward: 'Visitor badge', doc: 'Attendance ledger', extras: [
+    { title: 'The Late Bus Ledger', clue: 'A bus ticket is stamped 11:47 PM. Enter the four digits shown on the ticket.', answer: '1147', reward: 'Night bus ticket' },
+    { title: 'Lost-and-Found Drawer', clue: 'The drawer has four labels: bags, books, keys, coats. The note says “what opens every door but owns no lock?”', answer: 'KEYS', reward: 'Lost key tag' }
+  ] },
+  { name: 'ROOM 104 · BLACKBOARD MYSTERY', x: 8.2, z: 7, type: 'sequence', clue: 'On the board: “A, C, F, J, ?” The chalk marks grow by one step each time.', answer: 'O', accepted: ['15'], reward: 'Brass key', doc: 'A student’s note', extras: [
+    { title: 'The Bell Pattern', clue: 'The rhythm on the desk is 1, 1, 2, 3, 5. What number comes next?', answer: '8' },
+    { title: 'Chalk Colors', clue: 'The board repeats red, blue, blue, red, blue, blue. What color is next?', answer: 'RED' }
+  ] },
+  { name: 'ROOM 108 · THE MISSING STUDENT', x: -8.2, z: -2, type: 'logic', clue: 'Three names remain on the attendance sheet: Ana, Leo and Mia. The locker is stamped M.A. The missing student’s initials are the only clue that matters.', answer: 'MIA', accepted: ['MIA'], reward: 'Locker token', doc: 'Missing student file', extras: [
+    { title: 'The Quiet Instrument', clue: 'A riddle is taped under a desk: “I have keys but open no locks, space but no room, and you can enter but never leave.”', answer: 'KEYBOARD' },
+    { title: 'The Torn Attendance Sheet', clue: 'Three consecutive seats are numbered 21, 22 and 23. The torn page begins with seat 24. What number is missing?', answer: '24' }
+  ] },
+  { name: 'CHEMISTRY LAB · THE NIGHT LESSON', x: 8.2, z: -2, type: 'symbols', clue: 'A harmless classroom chart gives the order: Moon = 2, Leaf = 4, Eye = 1. The dial shows Leaf, Moon, Eye.', answer: '421', accepted: ['4-2-1'], reward: 'Glass sigil', doc: 'Santo’s lab record', extras: [
+    { title: 'The Fictional Symbol Chart', clue: 'This invented classroom chart maps Sun=5, Raindrop=2 and Leaf=4. The panel shows Leaf, Sun, Raindrop.', answer: '452' },
+    { title: 'The Colored Circuit', clue: 'The diagram maps blue=3, amber=1 and violet=4. Follow amber, violet, blue.', answer: '143' }
+  ] },
+  { name: 'COMPUTER LAB · DEAD NETWORK', x: -8.2, z: -11, type: 'password', clue: 'A sticky note says “School began in 1986. Use the last two digits, then the first two.”', answer: '8619', accepted: ['86-19'], reward: 'Access card', doc: 'Archived email', extras: [
+    { title: 'The Backup Password', clue: 'The terminal says “reverse the room number, then append the bell count.” Room 104; the bell rang three times.', answer: '4013' },
+    { title: 'The Power Grid', clue: 'Only switches 1 and 4 are on. Read them from left to right, then enter the two lit positions.', answer: '14' }
+  ] },
+  { name: 'LIBRARY · THE QUIET SHELF', x: 8.2, z: -11, type: 'books', clue: 'The checkout card lists the books in this order: Ash, Bell, Candle. Enter their shelf marks: 3, 1, 4.', answer: '314', accepted: ['3-1-4'], reward: 'Basement key', doc: 'Book with a hollow spine', extras: [
+    { title: 'The Alphabet Shelf', clue: 'Arrange the shelf labels BELL, ASH, CANDLE alphabetically. Enter the first letter of each title.', answer: 'ABC' },
+    { title: 'The Missing Page', clue: 'The page numbers are 2, 4, 6, 8. Which even page comes next?', answer: '10' }
+  ] },
+  { name: 'STAFF ROOM · THE OLD PHOTOGRAPH', x: -8.2, z: -20, type: 'timetable', clue: 'Santo’s timetable is crossed out except for Monday (2), Wednesday (4), Friday (6). What number follows the same pattern?', answer: '8', accepted: ['08'], reward: 'Warded key', doc: 'Santo’s first photograph', extras: [
+    { title: 'The Date on the Photo', clue: 'The photograph is dated 1931. Read the digits backward.', answer: '1391' },
+    { title: 'The Substitute Schedule', clue: 'The note says “double each class number”: 3, 6, 12, __.', answer: '24' }
+  ] },
+  { name: 'PRINCIPAL’S OFFICE · RESTRICTED FILES', x: 8.2, z: -20, type: 'cipher', clue: 'A note beside the safe: “Every letter moves back one place.” Decode the initials: T B O U P.', answer: 'SANTO', accepted: ['SANTO'], reward: 'Medbay access card', doc: 'The sealed incident report', extras: [
+    { title: 'The Safe Sequence', clue: 'The principal wrote: 2, 3, 5, 8. Add the previous two numbers to find the next.', answer: '13' },
+    { title: 'The One True Statement', clue: 'The note says “The key is not in the drawer.” A second note says “The key is in the drawer.” The first statement is false. Where is the key?', answer: 'DRAWER' }
+  ] },
+  { name: 'SECRET CLASSROOM · BELOW THE SCHOOL', x: -8.2, z: -29, type: 'final', clue: 'The nine marks around the seal are the answers you found: 9 · O · M · 421. Speak the name that binds them.', answer: 'SANTO', accepted: ['SANTO'], reward: 'The last bell', doc: 'The origin of the curse', extras: [
+    { title: 'The Last Echo', clue: 'The bell rings at 7, 9, 11. What hour follows?', answer: '1' },
+    { title: 'The Name in the Margins', clue: 'The margin says “the first letter of School, the last of Santo, and the first of Night.”', answer: 'SON' }
+  ] }
 ];
 
 const state = {
   active: false, paused: true, inDialog: false, inInventory: false, gameOver: false, hidden: false,
   position: new THREE.Vector3(0, 1.65, 20.5), velocityY: 0, yaw: 0, pitch: 0,
   keys: new Set(), stamina: 100, lives: 3, flashlightOn: false, enteredSchool: false,
-  solved: [], collected: [], inventory: ['Chips', 'Water bottle', 'Lockpicks', 'Flashlight'],
+  solved: [], bonusSolved: [], collected: [], inventory: ['Chips', 'Water bottle', 'Lockpicks', 'Flashlight'],
   documents: [], objective: 'Find a way through the fence.', chapter: '01 · SCHOOL GATES',
   selectedItem: '', sensitivity: 0.002, volume: 0.3, quality: 'high', lastCapture: 0
 };
@@ -93,6 +121,7 @@ let pointerWasLocked = false;
 let santo, enemyState = 'patrol', enemyTarget, enemyCooldown = 0, noiseAt = null;
 let lightFlicker = 0;
 const colliders = [];
+const wallMeshes = [];
 const interactables = [];
 const collectibles = [];
 const hidingSpots = [];
@@ -101,7 +130,8 @@ const roomGroups = [];
 
 function addCollider(x, z, w, d, minY = 0) { colliders.push({ x, z, w, d, minY }); }
 function addWall(x, y, z, w, h, d) {
-  makeBox(scene, x, y, z, w, h, d, mats.wall);
+  const mesh = makeBox(scene, x, y, z, w, h, d, mats.wall);
+  wallMeshes.push(mesh);
   addCollider(x, z, w, d, h);
 }
 
@@ -133,22 +163,25 @@ function buildSchool() {
   // Room wings, broken into separate areas with a single entrance from the hall.
   for (const room of rooms) {
     const side = Math.sign(room.x);
-    const insideX = side * 3.2;
-    const outerX = side * 13.55;
-      const group = new THREE.Group();
+    const group = new THREE.Group();
     group.position.set(room.x, 0, room.z);
     scene.add(group);
     roomGroups.push(group);
+    const roomWall = (x, y, z, w, h, d) => {
+      const mesh = makeBox(group, x, y, z, w, h, d, mats.wall);
+      wallMeshes.push(mesh);
+      addCollider(room.x + x, room.z + z, w, d, h);
+      return mesh;
+    };
     makeBox(group, 0, -.02, 0, 10.2, .16, 8.15, mats.floor, false);
     makeBox(group, 0, 2.05, 0, 10.2, .14, 8.15, mats.trim, false);
     // The corridor-side wall has a proper doorway opening.
-    makeBox(group, -side * 4.95, 1.8, 0, .35, 3.6, 2.25, mats.wall);
-    makeBox(group, -side * 4.95, 1.8, -3.08, .35, 3.6, 1.85, mats.wall);
-    makeBox(group, -side * 4.95, 1.8, 3.08, .35, 3.6, 1.85, mats.wall);
+    roomWall(-side * 4.95, 1.8, -3.08, .35, 3.6, 1.85);
+    roomWall(-side * 4.95, 1.8, 3.08, .35, 3.6, 1.85);
     makeBox(group, -side * 4.95, 3.3, 0, .35, .6, 2.25, mats.wall);
-    makeBox(group, side * 4.95, 1.8, 0, .35, 3.6, 8.15, mats.wall);
-    makeBox(group, 0, 1.8, -3.93, 10.2, 3.6, .3, mats.wall);
-    makeBox(group, 0, 1.8, 3.93, 10.2, 3.6, .3, mats.wall);
+    roomWall(side * 4.95, 1.8, 0, .35, 3.6, 8.15);
+    roomWall(0, 1.8, -3.93, 10.2, 3.6, .3);
+    roomWall(0, 1.8, 3.93, 10.2, 3.6, .3);
     const board = makeBox(group, 0, 1.55, -3.72, 3.4, 1.3, .12, mats.blackboard);
     board.receiveShadow = true;
     // Familiar silhouettes, kept clear of the doorway and puzzle station.
@@ -261,7 +294,7 @@ function saveGame() {
   if (!state.active || state.gameOver) return;
   const data = {
     position: state.position.toArray(), lives: state.lives, stamina: state.stamina,
-    solved: state.solved, collected: state.collected, inventory: state.inventory,
+    solved: state.solved, bonusSolved: state.bonusSolved, collected: state.collected, inventory: state.inventory,
     documents: state.documents, objective: state.objective, chapter: state.chapter,
     enteredSchool: state.enteredSchool
   };
@@ -274,7 +307,7 @@ function loadGame() {
     const data = JSON.parse(localStorage.getItem(saveKey));
     if (!data || !Array.isArray(data.position)) return false;
     state.position.fromArray(data.position);
-    for (const key of ['lives', 'stamina', 'solved', 'collected', 'inventory', 'documents', 'objective', 'chapter', 'enteredSchool']) {
+    for (const key of ['lives', 'stamina', 'solved', 'bonusSolved', 'collected', 'inventory', 'documents', 'objective', 'chapter', 'enteredSchool']) {
       if (data[key] !== undefined) state[key] = data[key];
     }
     for (const item of collectibles) item.picked = state.collected.includes(item.room.name);
@@ -285,6 +318,7 @@ function loadGame() {
 
 function showDialog(title, body, buttons = [], eyebrow = 'EDS:WEB') {
   state.inDialog = true;
+  document.exitPointerLock?.();
   $('#dialog-title').textContent = title;
   $('#dialog-eyebrow').textContent = eyebrow;
   $('#dialog-content').innerHTML = body;
@@ -331,7 +365,7 @@ function resetGame() {
   Object.assign(state, {
     position: new THREE.Vector3(0, 1.65, 20.5), velocityY: 0, yaw: 0, pitch: 0,
     stamina: 100, lives: 3, flashlightOn: false, enteredSchool: false,
-    solved: [], collected: [], inventory: ['Chips', 'Water bottle', 'Lockpicks', 'Flashlight'],
+    solved: [], bonusSolved: [], collected: [], inventory: ['Chips', 'Water bottle', 'Lockpicks', 'Flashlight'],
     documents: [], objective: 'Find a way through the fence.',
     chapter: '01 · SCHOOL GATES', gameOver: false
   });
@@ -342,8 +376,17 @@ function resetGame() {
 }
 
 function openPuzzle(room) {
+  if (room.type === 'final') {
+    const remainingStage = room.extras.find((puzzle) => !state.bonusSolved.includes(`${room.name}::${puzzle.title}`));
+    if (remainingStage) {
+      openBonusPuzzle(room, remainingStage);
+      return;
+    }
+  }
   if (state.solved.includes(room.name)) {
-    showToast('This room is already cleared.');
+    const bonus = room.extras.find((puzzle) => !state.bonusSolved.includes(`${room.name}::${puzzle.title}`));
+    if (bonus) openBonusPuzzle(room, bonus);
+    else showToast('Every puzzle in this room is solved.');
     return;
   }
   const index = rooms.indexOf(room);
@@ -375,6 +418,31 @@ function openPuzzle(room) {
       $('#puzzle-answer').placeholder = 'INCORRECT — LISTEN FOR FOOTSTEPS';
       playSound('wrong');
       noiseAt = state.position.clone();
+    }
+  });
+}
+
+function openBonusPuzzle(room, puzzle) {
+  const puzzleId = `${room.name}::${puzzle.title}`;
+  const body = `<p>${puzzle.clue}</p><form id="answer-form" class="answer-row"><input id="puzzle-answer" autocomplete="off" aria-label="Puzzle answer" placeholder="ENTER SOLUTION" maxlength="24"><button class="primary" type="submit">SOLVE</button></form>`;
+  showDialog(puzzle.title, body, [
+    { label: 'BACK AWAY', onClick: () => closeDialog() }
+  ], `OPTIONAL CHALLENGE · ${room.name}`);
+  $('#answer-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const answer = $('#puzzle-answer').value.trim().toUpperCase().replaceAll(' ', '');
+    if (answer === puzzle.answer.toUpperCase()) {
+      state.bonusSolved.push(puzzleId);
+      addItem(puzzle.reward || `Clue: ${puzzle.title}`);
+      playSound('unlock');
+      showDialog('A HIDDEN DETAIL', '<p>The lock yields. Another small piece of the school’s story is yours to keep.</p>', [
+        { label: 'CONTINUE SEARCHING', primary: true, onClick: () => closeDialog() }
+      ], 'OPTIONAL PUZZLE SOLVED');
+      saveGame();
+    } else {
+      $('#puzzle-answer').value = '';
+      $('#puzzle-answer').placeholder = 'INCORRECT — CHECK THE ROOM';
+      playSound('wrong');
     }
   });
 }
@@ -637,6 +705,21 @@ function canMove(x, z) {
   return true;
 }
 
+function canSantoMove(x, z) {
+  if (x < -13.1 || x > 13.1 || z < -33.3 || z > 12.2) return false;
+  return !colliders.some((box) => Math.abs(x - box.x) < box.w / 2 + .3 && Math.abs(z - box.z) < box.d / 2 + .3);
+}
+
+function hasLineOfSight() {
+  const origin = new THREE.Vector3(santo.position.x, 1.35, santo.position.z);
+  const target = new THREE.Vector3(state.position.x, state.position.y - .35, state.position.z);
+  const ray = target.clone().sub(origin);
+  const distance = ray.length();
+  visionRaycaster.set(origin, ray.normalize());
+  visionRaycaster.far = distance;
+  return !visionRaycaster.intersectObjects(wallMeshes, false).length;
+}
+
 function movePlayer(delta) {
   if (!state.active || state.paused || state.inDialog || state.inInventory || document.pointerLockElement !== canvas) return;
   const forward = Number(state.keys.has('KeyW')) - Number(state.keys.has('KeyS'));
@@ -704,9 +787,10 @@ function updateEnemy(delta) {
   const enemyForward = new THREE.Vector3(Math.sin(santo.rotation.y), 0, Math.cos(santo.rotation.y));
   const playerForward = new THREE.Vector3(Math.sin(state.yaw), 0, -Math.cos(state.yaw));
   const directionToPlayer = towardPlayer.clone().normalize();
-  const seesPlayer = distance < (state.hidden ? 2 : state.keys.has('ControlLeft') ? 4 : 9) && enemyForward.dot(directionToPlayer) > -.15;
-  const flashlightSeen = state.flashlightOn && distance < 14 && playerForward.dot(directionToPlayer.clone().negate()) > .72;
-  if (distance < 1.45 && enemyCooldown === 0) { capturePlayer(); return; }
+  const visible = hasLineOfSight();
+  const seesPlayer = visible && distance < (state.hidden ? 2 : state.keys.has('ControlLeft') ? 4 : 9) && enemyForward.dot(directionToPlayer) > -.15;
+  const flashlightSeen = visible && state.flashlightOn && distance < 14 && playerForward.dot(directionToPlayer.clone().negate()) > .72;
+  if (visible && distance < 1.45 && enemyCooldown === 0) { capturePlayer(); return; }
   if (seesPlayer || flashlightSeen) { enemyState = 'chase'; enemyTarget = new THREE.Vector3(player.x, 0, player.z); }
   else if (noiseAt && enemyState !== 'chase') { enemyState = 'investigate'; enemyTarget = noiseAt.clone(); noiseAt = null; }
   if (enemyState === 'patrol') {
@@ -725,8 +809,10 @@ function updateEnemy(delta) {
     if (direction.length() > .1) {
       const speed = enemyState === 'chase' ? 2.65 : enemyState === 'investigate' ? 1.55 : .8;
       direction.normalize();
-      enemyPos.x += direction.x * speed * delta;
-      enemyPos.z += direction.z * speed * delta;
+      const nextX = enemyPos.x + direction.x * speed * delta;
+      const nextZ = enemyPos.z + direction.z * speed * delta;
+      if (canSantoMove(nextX, enemyPos.z)) enemyPos.x = nextX;
+      if (canSantoMove(enemyPos.x, nextZ)) enemyPos.z = nextZ;
       santo.rotation.y = Math.atan2(direction.x, direction.z);
     }
   }
