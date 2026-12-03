@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090b0d">
+    <title>EDS:web — Escape da Santo Web</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./style.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main id="game">
+      <canvas id="scene" aria-label="First-person 3D horror game"></canvas>
+      <section id="menu" class="screen">
+        <div class="title-card">
+          <p class="eyebrow">A SCHOOL HORROR ADVENTURE</p>
+          <h1>EDS<span>:</span>web</h1>
+          <p class="subtitle">ESCAPE DA SANTO WEB</p>
+          <p class="intro">The school gates are open. Your girlfriend is somewhere inside.<br>Don't let Santo hear you.</p>
+          <div class="menu-actions">
+            <button id="new-game" class="primary">NEW GAME</button>
+            <button id="continue-game">CONTINUE</button>
+            <button id="open-settings">SETTINGS</button>
+          </div>
+          <p class="controls-hint">WASD move · Mouse look · Space jump · Shift sprint · Ctrl crouch · E interact · F flashlight · Tab inventory · Esc pause</p>
+        </div>
+      </section>
+      <section id="hud" class="hidden">
+        <header class="hud-top">
+          <div><span class="eyebrow">CHAPTER</span><strong id="chapter">01 · SCHOOL GATES</strong></div>
+          <div class="life-counter" id="lives">♥ ♥ ♥</div>
+        </header>
+        <div class="objective"><span>OBJECTIVE</span><strong id="objective">Find a way through the fence.</strong></div>
+        <div class="crosshair">+</div>
+        <div id="prompt" class="prompt"></div>
+        <div class="hud-bottom">
+          <div class="status"><span id="flash-status">LIGHT · OFF</span><span id="stamina-label">STAMINA</span><div class="meter"><i id="stamina"></i></div></div>
+          <div class="quick-items">
+            <button data-item="Chips">CHIPS <kbd>1</kbd></button>
+            <button data-item="Water bottle">WATER <kbd>2</kbd></button>
+            <button data-item="Lockpicks">PICKS <kbd>3</kbd></button>
+            <button data-item="Flashlight">LIGHT <kbd>F</kbd></button>
+          </div>
+        </div>
+        <aside id="toast" class="toast"></aside>
+      </section>
+      <section id="overlay" class="screen hidden" aria-live="polite">
+        <div class="dialog-card">
+          <p id="dialog-eyebrow" class="eyebrow"></p>
+          <h2 id="dialog-title"></h2>
+          <div id="dialog-content"></div>
+          <div id="dialog-actions" class="dialog-actions"></div>
+        </div>
+      </section>
+      <section id="inventory" class="screen hidden">
+        <div class="dialog-card inventory-card">
+          <p class="eyebrow">YOUR BELONGINGS</p>
+          <h2>Inventory</h2>
+          <p>Use a selected item with <kbd>E</kbd>, or close with <kbd>Tab</kbd>.</p>
+          <div id="inventory-list" class="inventory-list"></div>
+          <button id="close-inventory">CLOSE</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
